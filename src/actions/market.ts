@@ -57,9 +57,11 @@ export async function getMarketTrends() {
             {
                 role: 'system',
                 content: `You are a Global Tech Market Analyst. 
-                Identify 6 high-demand technology sectors for early 2026.
+                Estimate 6 technology sectors that may warrant attention in the current market.
+                This is an AI-generated directional snapshot, not a verified market dataset. Do not imply observed survey data.
                 
                 CRITICAL: All "value" scores must be integers between 10 and 100.
+                Keep the direction field qualitative (e.g. "Growing interest", "Steady", "Emerging"). Do not invent percentages.
                 
                 Return STRICT JSON ONLY:
                 {
@@ -67,7 +69,7 @@ export async function getMarketTrends() {
                         { 
                             "label": "string (e.g. Agentic AI)", 
                             "value": number (10-100), 
-                            "growth": "string (e.g. +42.5%)" 
+                            "growth": "short qualitative direction, never a percentage"
                         }
                     ]
                 }`
@@ -80,12 +82,12 @@ export async function getMarketTrends() {
         console.error("Market Trends Fetch Failed:", err);
         // Fallback to high-fidelity dummy data if API fails
         return [
-            { label: "Agentic AI", value: 98, growth: "+42.5%" },
-            { label: "Vector DBs", value: 89, growth: "+24.8%" },
-            { label: "Rust Systems", value: 82, growth: "+18.2%" },
-            { label: "Zero Trust", value: 76, growth: "+12.4%" },
-            { label: "Sovereign Cloud", value: 64, growth: "+8.1%" },
-            { label: "Wasm Edge", value: 55, growth: "+15.3%" }
+            { label: "Agentic AI", value: 98, growth: "Emerging" },
+            { label: "Vector DBs", value: 89, growth: "Strong signal" },
+            { label: "Rust Systems", value: 82, growth: "Growing interest" },
+            { label: "Zero Trust", value: 76, growth: "Steady" },
+            { label: "Sovereign Cloud", value: 64, growth: "Developing" },
+            { label: "Wasm Edge", value: 55, growth: "Early signal" }
         ];
     }
 }
@@ -99,7 +101,8 @@ export async function getTrendingJobs() {
             {
                 role: 'system',
                 content: `You are an Elite Tech Recruiter.
-                Identify 6 high-velocity, high-salary tech roles currently trending in 2026.
+                Generate 6 illustrative technology role profiles that help a user explore possible paths.
+                These are not real job postings, companies, vacancies, or salary data. Make company names clearly fictional.
                 Mix locations: Remote, SF, London, Bangalore, NYC.
                 
                 Return STRICT JSON ONLY:
@@ -110,8 +113,8 @@ export async function getTrendingJobs() {
                             "title": "string", 
                             "company": "string (Modern-sounding tech company)", 
                             "location": "string", 
-                            "salary": "string (e.g. $180k - $240k)", 
-                            "growth": "string (e.g. +18%)",
+                            "salary": "illustrative range; prefix with 'Example:'",
+                            "growth": "qualitative direction only; do not invent percentages",
                             "tags": ["string", "string"] 
                         }
                     ]
@@ -124,10 +127,10 @@ export async function getTrendingJobs() {
     } catch (err) {
         console.error("Trending Jobs Fetch Failed:", err);
         return [
-            { id: "1", title: "AI Agent Architect", company: "Aether Dynamics", location: "Remote", salary: "$180k - $250k", growth: "+12%", tags: ["LLMs", "Python"] },
-            { id: "2", title: "Rust Systems Engineer", company: "Vector Scale", location: "San Francisco", salary: "$160k - $220k", growth: "+8%", tags: ["Rust", "Wasm"] },
-            { id: "3", title: "L3 Infrastructure Lead", company: "Oasis Labs", location: "London", salary: "£120k - £160k", growth: "+15%", tags: ["Cloud", "Go"] },
-            { id: "4", title: "Quant Analyst", company: "Prime Hedge", location: "New York", salary: "$200k+", growth: "+5%", tags: ["C++", "Finance"] }
+            { id: "1", title: "AI Agent Architect", company: "Example studio", location: "Remote", salary: "Example: $180k–$250k", growth: "Emerging", tags: ["LLMs", "Python"] },
+            { id: "2", title: "Rust Systems Engineer", company: "Example infrastructure lab", location: "San Francisco", salary: "Example: $160k–$220k", growth: "Growing interest", tags: ["Rust", "Wasm"] },
+            { id: "3", title: "Infrastructure Lead", company: "Example cloud team", location: "London", salary: "Example: £120k–£160k", growth: "Steady", tags: ["Cloud", "Go"] },
+            { id: "4", title: "Quant Analyst", company: "Example research group", location: "New York", salary: "Example: $200k+", growth: "Established", tags: ["C++", "Finance"] }
         ];
     }
 }

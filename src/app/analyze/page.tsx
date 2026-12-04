@@ -5,7 +5,7 @@ import { motion, AnimatePresence } from 'framer-motion';
 import {
     UploadCloud, Loader2, Cpu, TrendingUp, ShieldAlert,
     Globe, CheckCircle2, AlertTriangle, ArrowRight,
-    MapPin, BookOpen, GraduationCap, PlayCircle, ExternalLink, Milestone
+    MapPin, BookOpen, GraduationCap, PlayCircle, ExternalLink, Milestone, FileText
 } from 'lucide-react';
 import {
     RadarChart, Radar, PolarGrid, PolarAngleAxis, PolarRadiusAxis, ResponsiveContainer,
@@ -176,19 +176,45 @@ export default function AnalysisPage() {
     // Sub-states
     const [deepData, setDeepData] = useState<any>(null);
     const [deepLoading, setDeepLoading] = useState(false);
+    const [targetRole, setTargetRole] = useState('Product engineer');
+    const [selectedFile, setSelectedFile] = useState<File | null>(null);
+    const [fileError, setFileError] = useState('');
+    const [analysisError, setAnalysisError] = useState('');
+    const [deepError, setDeepError] = useState('');
 
     const handleAnalyze = async (f: File) => {
+        const extension = f.name.split('.').pop()?.toLowerCase();
+        if (!['pdf', 'docx'].includes(extension || '')) {
+            setFileError('Choose a PDF or DOCX resume to continue.');
+            return;
+        }
+        if (f.size > 10 * 1024 * 1024) {
+            setFileError('This file is over 10 MB. Choose a smaller resume.');
+            return;
+        }
+        if (!targetRole.trim()) {
+            setFileError('Add the role you want to explore.');
+            return;
+        }
+
+        setFileError('');
+        setAnalysisError('');
+        setSelectedFile(f);
         setStatus('ANALYZING');
         const fd = new FormData();
         fd.append('resume', f);
 
-        const res = await analyzeResume(fd, 'Software Engineer');
-
-        if (res?.success) {
-            setData(res.data);
-            setStatus('COMPLETE');
-        } else {
-            alert("Analysis failed. Please try again.");
+        try {
+            const res = await analyzeResume(fd, targetRole.trim());
+            if (res?.success) {
+                setData(res.data);
+                setStatus('COMPLETE');
+            } else {
+                setAnalysisError(res?.error || 'The analysis could not be completed. Try again.');
+                setStatus('IDLE');
+            }
+        } catch (error) {
+            setAnalysisError(error instanceof Error ? error.message : 'The analysis could not be completed. Try again.');
             setStatus('IDLE');
         }
     };
@@ -196,10 +222,16 @@ export default function AnalysisPage() {
     const handleDeepAnalysis = async () => {
         if (!data) return;
         setDeepLoading(true);
-        const res = await analyzeDeepResume(data, "Remote / Global");
-        if (res?.success) setDeepData(res.data);
-        else alert("Market analysis failed. Try again.");
-        setDeepLoading(false);
+        setDeepError('');
+        try {
+            const res = await analyzeDeepResume(data, "Remote / Global");
+            if (res?.success) setDeepData(res.data);
+            else setDeepError(res?.error || 'Market analysis could not be completed. Try again.');
+        } catch (error) {
+            setDeepError(error instanceof Error ? error.message : 'Market analysis could not be completed. Try again.');
+        } finally {
+            setDeepLoading(false);
+        }
     };
 
     return (
@@ -210,13 +242,24 @@ export default function AnalysisPage() {
                     {status === 'IDLE' && (
                         <motion.div initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, scale: 0.9 }} className="min-h-[80vh] flex flex-col items-center justify-center relative">
                             <div className="absolute inset-0 bg-[radial-gradient(circle_at_center,_var(--tw-gradient-stops))] from-white/5 via-black to-black z-0 pointer-events-none" />
-                            <h1 className="text-5xl md:text-7xl font-black italic tracking-tighter mb-8 relative z-10 text-center">SKILL <span className="text-lando">ENGINE</span></h1>
-                            <label className="group relative w-full max-w-xl h-64 bg-white/5 border border-white/10 rounded-3xl flex flex-col items-center justify-center cursor-pointer overflow-hidden hover:border-lando/50 transition-all">
-                                <div className="absolute inset-0 bg-gradient-to-tr from-lando/5 to-transparent opacity-0 group-hover:opacity-100 transition-opacity" />
-                                <UploadCloud className="w-16 h-16 text-white/20 group-hover:text-lando transition-colors mb-6 relative z-10" />
-                                <p className="font-mono text-sm text-white/50 uppercase tracking-widest relative z-10">Drop Resume Protocol</p>
-                                <input type="file" className="hidden" onChange={(e) => e.target.files?.[0] && handleAnalyze(e.target.files[0])} />
+                            <div className="relative z-10 mb-8 text-center">
+                                <p className="text-lando font-mono text-[10px] uppercase tracking-[.2em] mb-3">A clearer next step</p>
+                                <h1 className="text-5xl md:text-7xl font-black italic tracking-tighter text-center">Map your <span className="text-lando">experience.</span></h1>
+                                <p className="mt-4 text-sm text-white/45">Start with the role you want to grow into and the resume you have today.</p>
+                            </div>
+                            <label className="mb-4 flex w-full max-w-xl flex-col gap-2 text-left text-[10px] font-mono uppercase tracking-wider text-white/50">
+                                Role you’re targeting
+                                <input value={targetRole} onChange={(event) => setTargetRole(event.target.value)} placeholder="e.g. Product engineer" className="h-12 rounded-xl border border-white/10 bg-white/5 px-4 text-sm font-sans normal-case tracking-normal text-white placeholder:text-white/25 focus:border-lando/60 focus:outline-none" />
                             </label>
+                            <label onDragOver={(event) => event.preventDefault()} onDrop={(event) => { event.preventDefault(); const file = event.dataTransfer.files?.[0]; if (file) handleAnalyze(file); }} className="group relative w-full max-w-xl min-h-64 bg-white/5 border border-white/10 rounded-3xl flex flex-col items-center justify-center cursor-pointer overflow-hidden hover:border-lando/50 transition-all">
+                                <div className="absolute inset-0 bg-gradient-to-tr from-lando/5 to-transparent opacity-0 group-hover:opacity-100 transition-opacity" />
+                                {selectedFile ? <FileText className="w-12 h-12 text-lando mb-4 relative z-10" /> : <UploadCloud className="w-16 h-16 text-white/20 group-hover:text-lando transition-colors mb-6 relative z-10" />}
+                                <p className="font-mono text-sm text-white/70 uppercase tracking-widest relative z-10">{selectedFile?.name || 'Drop your resume here'}</p>
+                                <p className="mt-2 text-xs text-white/35 relative z-10">PDF or DOCX · up to 10 MB · or browse files</p>
+                                <input type="file" accept=".pdf,.docx,application/pdf,application/vnd.openxmlformats-officedocument.wordprocessingml.document" className="absolute inset-0 h-full w-full cursor-pointer opacity-0" onChange={(event) => { const file = event.target.files?.[0]; if (file) handleAnalyze(file); event.currentTarget.value = ''; }} />
+                            </label>
+                            {fileError && <p role="alert" className="mt-3 w-full max-w-xl rounded-lg border border-red-400/20 bg-red-400/5 px-4 py-3 text-sm text-red-300">{fileError}</p>}
+                            {analysisError && <p role="alert" className="mt-3 w-full max-w-xl rounded-lg border border-red-400/20 bg-red-400/5 px-4 py-3 text-sm text-red-300">{analysisError}</p>}
                         </motion.div>
                     )}
                 </AnimatePresence>
@@ -234,7 +277,9 @@ export default function AnalysisPage() {
                             <div>
                                 <p className="text-lando font-mono text-xs uppercase tracking-widest mb-2">Analysis Complete</p>
                                 <h2 className="text-4xl md:text-5xl font-black italic tracking-tight text-white">{data.fitAnalysis?.seniorityLevel || "Candidate"} Profile</h2>
+                                <p className="mt-2 text-xs text-white/40">Compared with <span className="text-white/70">{targetRole}</span></p>
                             </div>
+                            <button type="button" onClick={() => { setData(null); setDeepData(null); setActiveTab('overview'); setSelectedFile(null); setStatus('IDLE'); }} className="inline-flex shrink-0 items-center gap-2 rounded-xl border border-white/10 px-4 py-3 text-xs text-white/65 transition hover:border-lando/40 hover:text-lando"><UploadCloud size={15} /> New analysis</button>
                             <div className="flex gap-2 bg-white/5 p-1 rounded-full border border-white/10 overflow-x-auto">
                                 <TabButton id="overview" label="Intel" icon={Cpu} active={activeTab} onClick={() => setActiveTab('overview')} />
                                 <TabButton id="market" label="Market" icon={Globe} active={activeTab} onClick={() => setActiveTab('market')} />
@@ -303,7 +348,8 @@ export default function AnalysisPage() {
                                         <div className="flex flex-col items-center justify-center h-full py-20 text-center">
                                             <Globe className="w-16 h-16 text-white/10 mb-6" />
                                             <h3 className="text-2xl font-bold text-white mb-2">Deep Market Intel</h3>
-                                            <p className="text-white/50 max-w-md mb-8">Generate real-time salary estimates, demand forecasting, and global hireability scores.</p>
+                                            <p className="text-white/50 max-w-md mb-5">Generate an AI-assisted directional estimate for {targetRole}. Use it as a starting point, then verify compensation with local sources.</p>
+                                            {deepError && <p role="alert" className="mb-6 text-sm text-red-300">{deepError}</p>}
                                             <button onClick={handleDeepAnalysis} disabled={deepLoading} className="px-8 py-4 bg-lando text-black font-bold rounded-xl hover:scale-105 transition-transform disabled:opacity-50 flex items-center gap-2">
                                                 {deepLoading ? <Loader2 className="animate-spin" /> : <TrendingUp size={18} />}
                                                 {deepLoading ? "Scanning Market..." : "Run Market Analysis"}

@@ -40,7 +40,7 @@ function DockIcon({ mouseX, href, icon: Icon, label }: { mouseX: any, href: stri
                 onMouseLeave={() => setHovered(false)}
                 whileTap={{ scale: 0.9, transition: { duration: 0.1 } }}
                 className={cn(
-                    "rounded-2xl flex items-center justify-center border relative overflow-hidden transition-colors duration-300 z-10",
+                    "dock-item rounded-2xl flex flex-col items-center justify-center gap-1 border relative overflow-hidden transition-colors duration-300 z-10",
                     isActive
                         ? 'bg-lando border-lando text-black shadow-[0_0_20px_rgba(210,255,0,0.3)]'
                         : 'bg-white/5 border-white/10 text-white/50 hover:bg-white/10 hover:border-white/20 hover:text-white'
@@ -62,6 +62,7 @@ function DockIcon({ mouseX, href, icon: Icon, label }: { mouseX: any, href: stri
                         isActive ? "scale-100" : "scale-90 group-hover:scale-100"
                     )}
                 />
+                <span className="dock-label">{label}</span>
             </motion.div>
 
             {/* Tactical Tooltip */}
@@ -105,7 +106,7 @@ export default function Dock() {
                 initial={{ y: 100, opacity: 0, rotateX: 20 }}
                 animate={{ y: 0, opacity: 1, rotateX: 0 }}
                 transition={{ delay: 0.5, type: "spring", stiffness: 120, damping: 15 }}
-                className="flex items-end gap-3 p-3 rounded-3xl bg-[#030303]/80 backdrop-blur-2xl border border-white/10 shadow-[0_20px_40px_-10px_rgba(0,0,0,0.5)] ring-1 ring-white/5 relative"
+                className="dock-shell flex items-end gap-3 p-3 rounded-3xl bg-[#030303]/80 backdrop-blur-2xl border border-white/10 shadow-[0_20px_40px_-10px_rgba(0,0,0,0.5)] ring-1 ring-white/5 relative"
             >
                 {/* Inner Bevel Highlight */}
                 <div className="absolute inset-0 rounded-3xl border border-white/5 pointer-events-none" />

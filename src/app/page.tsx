@@ -1,370 +1,179 @@
 'use client';
 
-import { motion, useScroll, useTransform, useSpring, MotionValue } from 'framer-motion';
-import { useRef, useState, useEffect } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
-import Magnetic from "@/components/ui/Magnetic";
-import { ArrowRight, Terminal, Cpu, Network, Scan, Activity, Code2, AlertTriangle, CheckCircle2 } from "lucide-react";
+import { gsap } from 'gsap';
+import { ScrollTrigger } from 'gsap/ScrollTrigger';
+import { ArrowDown, ArrowRight, ArrowUpRight, BarChart3, BriefcaseBusiness, Check, ChevronRight, CircleDot, Command, FileSearch2, Network, ScanLine, Sparkles, Target, Upload, Zap } from 'lucide-react';
 
-// --- VISUAL COMPONENTS ---
+gsap.registerPlugin(ScrollTrigger);
 
-function CodeRain() {
-  const [streams, setStreams] = useState<any[]>([]);
+type Audience = 'candidate' | 'hiring';
+
+const capabilities = [
+  { icon: FileSearch2, code: '01', title: 'See the shape of your skills', text: 'Turn a resume into a clear map of strengths, adjacent skills, and the evidence behind each one.' },
+  { icon: Target, code: '02', title: 'Find the right kind of fit', text: 'Compare the full context of a role with experience that can be easy to miss in a keyword scan.' },
+  { icon: BarChart3, code: '03', title: 'Choose your next move', text: 'Explore market signals and practical next steps, from sharpening a skill to changing direction.' },
+];
+
+function Wordmark() {
+  return <Link href="/" className="se-wordmark"><span className="se-mark"><Command size={17} strokeWidth={2.2} /></span><span>skill<span>engine</span></span></Link>;
+}
+
+function SkillMap() {
+  return (
+    <div className="se-map" aria-label="Illustrative map of connected skills">
+      <div className="se-map-orbit se-map-orbit-outer" />
+      <div className="se-map-orbit se-map-orbit-inner" />
+      <div className="se-map-crosshair" />
+      <svg className="se-map-lines" viewBox="0 0 420 420" aria-hidden="true">
+        <path d="M210 210 108 115M210 210 312 92M210 210 340 226M210 210 284 333M210 210 100 310M108 115 312 92M312 92 340 226M340 226 284 333M284 333 100 310M100 310 108 115" />
+      </svg>
+      <span className="se-node se-node-center"><Network size={22} /></span>
+      <span className="se-node se-node-one"><Zap size={16} /></span>
+      <span className="se-node se-node-two"><BriefcaseBusiness size={16} /></span>
+      <span className="se-node se-node-three"><Sparkles size={16} /></span>
+      <span className="se-node se-node-four"><ScanLine size={16} /></span>
+      <span className="se-map-label se-label-top">PRODUCT STRATEGY <b>82</b></span>
+      <span className="se-map-label se-label-right">SYSTEMS THINKING <b>91</b></span>
+      <span className="se-map-label se-label-bottom">TEAM LEADERSHIP <b>76</b></span>
+      <span className="se-map-label se-label-left">FRONTEND SYSTEMS <b>94</b></span>
+      <span className="se-map-center-tag">SKILL GRAPH <CircleDot size={10} /></span>
+      <span className="se-map-coordinate">SG / 04.28<br />LIVE MODEL</span>
+    </div>
+  );
+}
+
+function MatchPreview({ audience }: { audience: Audience }) {
+  const isCandidate = audience === 'candidate';
+  return (
+          <div className="se-preview-shell" id="product-preview" role="tabpanel" aria-labelledby={audience === 'candidate' ? 'candidate-preview-tab' : 'hiring-preview-tab'}>
+      <div className="se-preview-bar"><span className="se-preview-lights"><i /><i /><i /></span><span>SKILL ENGINE / WORKSPACE</span><span className="se-preview-status"><span /> LIVE PREVIEW</span></div>
+      <div className="se-preview-body">
+        <div className="se-preview-rail"><div className="se-preview-rail-mark"><Command size={15} /></div><span className="active"><ScanLine size={15} /></span><span><Network size={15} /></span><span><BarChart3 size={15} /></span><div className="se-preview-avatar">JD</div></div>
+        <div className="se-preview-content">
+          <div className="se-preview-heading"><div><span className="se-overline">{isCandidate ? 'CANDIDATE WORKSPACE' : 'TALENT WORKSPACE'}</span><h3>{isCandidate ? 'Your next chapter.' : 'Meet the whole person.'}</h3></div><span className="se-preview-date">UPDATED JUST NOW</span></div>
+          <div className="se-preview-maincard">
+            <div className="se-preview-role"><span className="se-role-icon">{isCandidate ? <BriefcaseBusiness size={17} /> : <Target size={17} />}</span><div><strong>{isCandidate ? 'Senior Product Engineer' : 'Product Engineer · Candidate 04'}</strong><small>{isCandidate ? 'Northstar Studio · Remote' : 'Experience match · 5 years'}</small></div><ArrowUpRight size={16} className="se-preview-arrow" /></div>
+            <div className="se-match-row"><span>{isCandidate ? 'EXPERIENCE ALIGNMENT' : 'SKILL ALIGNMENT'}</span><div className="se-match-track"><i /></div><b>88%</b></div>
+            <div className="se-preview-tags"><span>React</span><span>Design systems</span><span>Mentorship</span><span>+ 6 more</span></div>
+          </div>
+          <div className="se-preview-lower"><div><span className="se-overline">A STRENGTH TO BUILD ON</span><p><Check size={13} /> Systems thinking</p></div><div><span className="se-overline">A GOOD NEXT STEP</span><p><ArrowRight size={13} /> Product architecture</p></div></div>
+        </div>
+      </div>
+      <div className="se-preview-footer"><span><span className="se-preview-pulse" /> SEMANTIC MATCHING ACTIVE</span><span>DEMO DATA · NOT A REAL PROFILE</span></div>
+    </div>
+  );
+}
+
+export default function Home() {
+  const pageRef = useRef<HTMLElement>(null);
+  const heroButtonRef = useRef<HTMLAnchorElement>(null);
+  const [audience, setAudience] = useState<Audience>('candidate');
 
   useEffect(() => {
-    // Deterministic generation
-    const s = Array.from({ length: 20 }).map((_, i) => ({
-      id: i,
-      x: Math.random() * 100,
-      delay: Math.random() * 5,
-      duration: Math.random() * 5 + 5,
-      chars: "01<>{}[]SKILL_ENGINE_INIT"
-    }));
-    setStreams(s);
+    const root = pageRef.current;
+    if (!root) return undefined;
+    const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    let removeMagnetic = () => {};
+    const context = gsap.context(() => {
+      if (!reducedMotion) {
+        const intro = gsap.timeline({ defaults: { ease: 'power3.out' } });
+        intro.from('.se-nav', { y: -24, opacity: 0, duration: 0.6 })
+          .from('.se-hero-eyebrow, .se-hero-copy', { y: 16, opacity: 0, duration: 0.55, stagger: 0.12 }, '-=0.2')
+          .from('.se-headline-line', { yPercent: 110, rotate: 2, duration: 0.9, stagger: 0.13 }, '-=0.45')
+          .from('.se-hero-actions', { y: 16, opacity: 0, duration: 0.55 }, '-=0.3')
+          .from('.se-hero-product', { x: 60, opacity: 0, scale: 0.96, duration: 1, ease: 'power3.out' }, '-=0.8');
+
+        gsap.to('.se-hero-orbit', { rotate: 360, ease: 'none', scrollTrigger: { trigger: '.se-hero', start: 'top top', end: 'bottom top', scrub: 1.2 } });
+        gsap.from('.se-capability', { y: 42, opacity: 0, duration: 0.7, stagger: 0.13, ease: 'power3.out', scrollTrigger: { trigger: '.se-capabilities', start: 'top 75%', once: true } });
+        gsap.from('.se-workflow-step', { x: -28, opacity: 0, duration: 0.65, stagger: 0.14, ease: 'power3.out', scrollTrigger: { trigger: '.se-workflow', start: 'top 72%', once: true } });
+
+        if (heroButtonRef.current) {
+          const button = heroButtonRef.current;
+          const moveX = gsap.quickTo(button, 'x', { duration: 0.35, ease: 'power3.out' });
+          const moveY = gsap.quickTo(button, 'y', { duration: 0.35, ease: 'power3.out' });
+          const move = (event: MouseEvent) => {
+            const rect = button.getBoundingClientRect();
+            moveX((event.clientX - rect.left - rect.width / 2) * 0.12);
+            moveY((event.clientY - rect.top - rect.height / 2) * 0.12);
+          };
+          const reset = () => { moveX(0); moveY(0); };
+          button.addEventListener('mousemove', move);
+          button.addEventListener('mouseleave', reset);
+          removeMagnetic = () => { button.removeEventListener('mousemove', move); button.removeEventListener('mouseleave', reset); };
+        }
+      }
+    }, root);
+
+    let observer: IntersectionObserver | undefined;
+    if (!reducedMotion && 'IntersectionObserver' in window) {
+      observer = new IntersectionObserver((entries) => entries.forEach((entry) => {
+        if (entry.isIntersecting) { entry.target.classList.add('se-is-visible'); observer?.unobserve(entry.target); }
+      }), { threshold: 0.16, rootMargin: '0px 0px -8% 0px' });
+      root.querySelectorAll('.se-reveal').forEach((element) => observer?.observe(element));
+    } else root.querySelectorAll('.se-reveal').forEach((element) => element.classList.add('se-is-visible'));
+
+    return () => { removeMagnetic(); observer?.disconnect(); context.revert(); };
   }, []);
 
   return (
-    <div className="absolute inset-0 pointer-events-none overflow-hidden opacity-[0.07]">
-      {streams.map((s) => (
-        <motion.div
-          key={s.id}
-          className="absolute top-0 text-[10px] font-mono text-lando/60 flex flex-col items-center writing-vertical-rl"
-          style={{ left: `${s.x}%` }}
-          initial={{ y: -200, opacity: 0 }}
-          animate={{ y: '120vh', opacity: [0, 1, 0] }}
-          transition={{
-            duration: s.duration,
-            delay: s.delay,
-            repeat: Infinity,
-            ease: "linear"
-          }}
-        >
-          {s.chars.split('').map((c: string, j: number) => (
-            <span key={j} className="my-1 rotate-90">{c}</span>
-          ))}
-        </motion.div>
-      ))}
-    </div>
-  );
-}
+    <main ref={pageRef} className="se-home">
+      <div className="se-scroll-indicator" aria-hidden="true"><span /></div>
+      <div className="se-hero-wrap">
+        <header className="se-nav">
+          <Wordmark />
+          <nav aria-label="Main navigation"><a href="#why-skill-engine">Why Skill Engine</a><a href="#how-it-works">How it works</a><Link href="/market">Explore the market</Link></nav>
+          <div className="se-nav-actions"><Link href="/login" className="se-login">Log in</Link><Link href="/analyze" className="se-nav-cta">Analyze your skills <ArrowUpRight size={15} /></Link></div>
+        </header>
 
-function KineticText({ text }: { text: string }) {
-  return (
-    <div className="flex overflow-hidden relative">
-      {text.split("").map((char, i) => (
-        <motion.span
-          key={i}
-          initial={{ y: 200, skewY: 20 }}
-          animate={{ y: 0, skewY: 0 }}
-          transition={{
-            duration: 0.8,
-            delay: i * 0.05,
-            ease: [0.22, 1, 0.36, 1]
-          }}
-          className="inline-block hover:text-lando transition-colors duration-300"
-        >
-          {char === " " ? "\u00A0" : char}
-        </motion.span>
-      ))}
-    </div>
-  );
-}
-
-function SystemStatus({ scrollProgress }: { scrollProgress: MotionValue<number> }) {
-  const width = useTransform(scrollProgress, [0, 1], ["0%", "100%"]);
-
-  // Dynamic Status Text based on scroll position
-  const [status, setStatus] = useState("INITIALIZING KERNEL...");
-
-  // We use a listener to update state (since useTransform returns a motion value)
-  useEffect(() => {
-    const unsubscribe = scrollProgress.on("change", (latest) => {
-      if (latest < 0.2) setStatus("SYSTEM_READY // WAITING_FOR_INPUT");
-      else if (latest < 0.45) setStatus("WARNING: CRITICAL_CONTEXT_LOSS DETECTED");
-      else if (latest < 0.7) setStatus("EXECUTING_PATCH: SKILL_VECTORIZATION_v2");
-      else setStatus("OPTIMIZATION_COMPLETE // READY_TO_DEPLOY");
-    });
-    return () => unsubscribe();
-  }, [scrollProgress]);
-
-  return (
-    <motion.div
-      initial={{ y: 100 }}
-      animate={{ y: 0 }}
-      transition={{ delay: 1 }}
-      className="fixed bottom-6 left-6 right-6 z-50 pointer-events-none mix-blend-difference"
-    >
-      <div className="flex justify-between items-end mb-2">
-        <p className="font-mono text-[10px] text-white uppercase tracking-widest bg-white/10 px-2 py-1 backdrop-blur-md rounded">
-          {status}
-        </p>
-        <p className="font-mono text-[10px] text-white">SYS_INTEGRITY</p>
-      </div>
-      <div className="h-1 w-full bg-white/20 rounded-full overflow-hidden backdrop-blur-sm">
-        <motion.div style={{ width }} className="h-full bg-white" />
-      </div>
-    </motion.div>
-  );
-}
-
-// --- MAIN PAGE ---
-
-export default function Home() {
-  const containerRef = useRef<HTMLDivElement>(null);
-  const { scrollYProgress } = useScroll({ target: containerRef });
-
-  // Smooth out the scroll value for smoother animations
-  const smoothScroll = useSpring(scrollYProgress, { stiffness: 100, damping: 30, restDelta: 0.001 });
-
-  // --- PARALLAX TRANSFORMS ---
-  const heroScale = useTransform(smoothScroll, [0, 0.2], [1, 1.5]);
-  const heroOpacity = useTransform(smoothScroll, [0, 0.2], [1, 0]);
-  const bgParallax = useTransform(smoothScroll, [0, 1], ["0%", "20%"]); // Subtle bg movement
-
-  // Stage 1 Transforms
-  const splitLeft = useTransform(smoothScroll, [0.15, 0.35], [0, -100]);
-  const splitRight = useTransform(smoothScroll, [0.15, 0.35], [0, 100]);
-  const glitchOpacity = useTransform(smoothScroll, [0.2, 0.3], [0, 1]);
-
-  // Stage 2 Transforms (Mechanical Rotation)
-  const gearRotate = useTransform(smoothScroll, [0.4, 0.7], [0, 360]);
-  const reverseGear = useTransform(smoothScroll, [0.4, 0.7], [0, -180]);
-
-  return (
-    <main ref={containerRef} className="bg-[#030303] min-h-[500vh] relative selection:bg-lando selection:text-black font-sans">
-
-      <SystemStatus scrollProgress={smoothScroll} />
-
-      {/* --- STAGE 0: INITIALIZATION (HERO) --- */}
-      <div className="fixed top-0 left-0 w-full h-screen flex flex-col items-center justify-center overflow-hidden pointer-events-none z-0">
-        <motion.div style={{ y: bgParallax }} className="absolute inset-0">
-          <CodeRain />
-        </motion.div>
-
-        <div className="absolute inset-0 bg-[radial-gradient(circle_at_center,_var(--tw-gradient-stops))] from-white/5 via-black to-black opacity-90" />
-
-        <motion.div style={{ scale: heroScale, opacity: heroOpacity }} className="z-10 text-center flex flex-col items-center max-w-7xl px-6">
-          <div className="text-[12vw] md:text-[9vw] leading-[0.85] font-black italic tracking-tighter text-white mix-blend-difference mb-8">
-            <KineticText text="SKILL ENGINE" />
+        <section className="se-hero">
+          <div className="se-hero-grid" aria-hidden="true" />
+          <div className="se-hero-orbit" aria-hidden="true"><span /><i /></div>
+          <div className="se-hero-copy-block">
+            <p className="se-hero-eyebrow"><span className="se-pulse" /> A clearer signal in a noisy job market</p>
+            <h1><span className="se-headline-line">Your skills</span><span className="se-headline-line">have a <em>next.</em></span></h1>
+            <p className="se-hero-copy">See what you bring, find where it fits, and choose your next move with a little more clarity.</p>
+            <div className="se-hero-actions"><Link ref={heroButtonRef} href="/analyze" className="se-primary-cta">Map your skills <ArrowUpRight size={17} /></Link><a href="#how-it-works" className="se-secondary-cta">See how it works <ArrowDown size={15} /></a></div>
+            <div className="se-hero-proof"><span className="se-proof-mark"><Sparkles size={15} /></span><span>Made for real experience.<br /><b>Built for what comes next.</b></span></div>
           </div>
 
-          <motion.div
-            initial={{ opacity: 0, y: 20 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ delay: 0.8 }}
-            className="flex items-center gap-4 mt-4"
-          >
-            <div className="h-px w-12 bg-white/20" />
-            <p className="text-sm md:text-lg font-mono text-lando uppercase tracking-[0.3em] flex items-center gap-2">
-              <Terminal size={14} /> The Career Runtime
-            </p>
-            <div className="h-px w-12 bg-white/20" />
-          </motion.div>
-        </motion.div>
-      </div>
-
-      {/* --- SCROLL NARRATIVE --- */}
-      <div className="relative z-10 w-full pt-[100vh]">
-
-        {/* STAGE 1: THE BUG (LEGACY SYSTEMS) */}
-        <section className="min-h-screen flex items-center justify-center relative bg-[#050505] border-t border-white/5 overflow-hidden">
-          <div className="max-w-6xl w-full px-6 grid grid-cols-1 md:grid-cols-2 gap-20 items-center">
-            <div className="relative">
-              <div className="flex items-center gap-2 text-red-500 font-mono text-xs tracking-widest uppercase mb-4">
-                <AlertTriangle size={14} />
-                Runtime Error
-              </div>
-
-              {/* SPLIT ANIMATION TITLE */}
-              <div className="relative text-5xl md:text-7xl font-bold text-white mb-6 leading-tight">
-                <motion.div style={{ x: splitLeft, opacity: 1 }}>THE SYSTEM</motion.div>
-                <div className="flex gap-4">
-                  <motion.span style={{ x: splitLeft }} className="inline-block text-white/50">IS</motion.span>
-                  <span className="relative inline-block text-red-600">
-                    BROKEN.
-                    <motion.span
-                      style={{ opacity: glitchOpacity }}
-                      className="absolute inset-0 text-white blur-[2px] animate-pulse"
-                    >
-                      BROKEN.
-                    </motion.span>
-                  </span>
-                </div>
-              </div>
-
-              <p className="text-xl text-white/50 font-light leading-relaxed mb-8">
-                Traditional hiring treats you like a flat text file. It misses your context, your potential, and your semantic depth.
-              </p>
+          <div className="se-hero-product">
+            <div className="se-product-annotation"><span>FIG. 01</span><i /> EXPERIENCE, IN CONTEXT</div>
+            <div className="se-audience-switch" role="tablist" aria-label="Preview the product by role">
+              <button id="candidate-preview-tab" type="button" role="tab" aria-controls="product-preview" aria-selected={audience === 'candidate'} className={audience === 'candidate' ? 'active' : ''} onClick={() => setAudience('candidate')}>I’m exploring</button>
+              <button id="hiring-preview-tab" type="button" role="tab" aria-controls="product-preview" aria-selected={audience === 'hiring'} className={audience === 'hiring' ? 'active' : ''} onClick={() => setAudience('hiring')}>I’m hiring</button>
             </div>
-
-            <motion.div
-              initial={{ opacity: 0 }}
-              whileInView={{ opacity: 1 }}
-              className="relative p-8 rounded-xl border border-white/10 bg-white/5 font-mono text-xs text-white/30 space-y-2 overflow-hidden shadow-2xl"
-            >
-              <div className="absolute top-0 left-0 w-full h-full bg-gradient-to-b from-transparent via-red-500/5 to-transparent animate-scan" />
-              <p>{`> Parsing resume.pdf...`}</p>
-              <p className="text-red-400">{`> ERROR: Keyword mismatch on line 42`}</p>
-              <p className="text-red-400">{`> ERROR: 'Leadership' context lost`}</p>
-              <p>{`> Attempting fallback... failed.`}</p>
-              <p className="text-white/10 mt-4">... Connection terminated by host.</p>
-            </motion.div>
+            <MatchPreview audience={audience} />
+            <div className="se-product-footnote"><span>SKILL ENGINE / INTERACTIVE PREVIEW</span><span>01 — 03</span></div>
           </div>
+          <div className="se-hero-index"><span>01</span><i /> CAREER INTELLIGENCE, HUMAN FIRST</div>
         </section>
-
-        {/* STAGE 2: THE PATCH (OUR ANALYSIS) */}
-        <section className="min-h-screen flex items-center justify-center relative bg-black">
-          <div className="max-w-7xl w-full px-6 grid grid-cols-1 md:grid-cols-2 gap-20 items-center">
-            <motion.div
-              className="order-2 md:order-1 relative h-[500px] w-full bg-[#080808] rounded-3xl border border-white/10 overflow-hidden"
-              initial={{ opacity: 0, scale: 0.9 }}
-              whileInView={{ opacity: 1, scale: 1 }}
-            >
-              <div className="absolute inset-0 bg-[url('https://grainy-gradients.vercel.app/noise.svg')] opacity-20" />
-
-              {/* SCROLL-LINKED ROTATION */}
-              <div className="absolute inset-0 flex items-center justify-center">
-                <div className="relative w-64 h-64">
-                  {/* Outer Ring - Driven by Scroll */}
-                  <motion.div
-                    className="absolute inset-0 rounded-full border border-lando/30"
-                    style={{ rotate: gearRotate }}
-                  />
-                  {/* Inner Ring - Reverse Driven */}
-                  <motion.div
-                    className="absolute inset-4 rounded-full border border-dashed border-white/20"
-                    style={{ rotate: reverseGear }}
-                  />
-
-                  <div className="absolute inset-0 flex items-center justify-center">
-                    <Scan size={48} className="text-lando animate-pulse" />
-                  </div>
-
-                  {/* Floating Labels */}
-                  {['Python', 'React', 'System_Design', 'Leadership'].map((skill, i) => (
-                    <motion.div
-                      key={i}
-                      className="absolute bg-[#0A0A0A] border border-white/10 px-3 py-1 rounded-full text-[10px] text-white font-mono"
-                      initial={{ opacity: 0, scale: 0 }}
-                      whileInView={{ opacity: 1, scale: 1 }}
-                      transition={{ delay: i * 0.2 }}
-                      style={{
-                        top: `${50 + Math.sin(i * 1.5) * 45}%`,
-                        left: `${50 + Math.cos(i * 1.5) * 45}%`,
-                      }}
-                    >
-                      {skill} :: {(85 + i * 3)}%
-                    </motion.div>
-                  ))}
-                </div>
-              </div>
-            </motion.div>
-
-            <motion.div
-              className="order-1 md:order-2"
-              initial={{ opacity: 0, x: 50 }}
-              whileInView={{ opacity: 1, x: 0 }}
-              transition={{ duration: 0.8 }}
-            >
-              <div className="flex items-center gap-2 text-lando font-mono text-xs tracking-widest uppercase mb-4">
-                <Code2 size={14} />
-                Patch Applied
-              </div>
-              <h2 className="text-5xl md:text-7xl font-bold text-white mb-6">
-                FULL STACK <br /> <span className="text-transparent bg-clip-text bg-gradient-to-r from-lando to-white">VISIBILITY.</span>
-              </h2>
-              <p className="text-xl text-white/50 font-light leading-relaxed mb-8">
-                We don't read; we analyze. Our engine decompiles your experience into a 768-dimensional vector graph, finding semantic matches that keywords miss.
-              </p>
-              <div className="flex gap-4">
-                <div className="px-6 py-4 bg-white/5 rounded-lg border border-white/10">
-                  <h4 className="text-2xl font-bold text-white">99.8%</h4>
-                  <p className="text-[10px] uppercase text-white/40">Match Accuracy</p>
-                </div>
-                <div className="px-6 py-4 bg-white/5 rounded-lg border border-white/10">
-                  <h4 className="text-2xl font-bold text-lando">O(1)</h4>
-                  <p className="text-[10px] uppercase text-white/40">Search Time</p>
-                </div>
-              </div>
-            </motion.div>
-          </div>
-        </section>
-
-        {/* STAGE 3: RECOMPILATION (ROADMAP) */}
-        <section className="min-h-screen flex flex-col items-center justify-center bg-[#050505] relative overflow-hidden">
-          <div className="text-center mb-16 relative z-10">
-            <motion.h2
-              initial={{ opacity: 0, y: 30 }}
-              whileInView={{ opacity: 1, y: 0 }}
-              className="text-4xl md:text-6xl font-black text-white mb-4"
-            >
-              RECOMPILE YOUR <span className="text-lando">FUTURE</span>
-            </motion.h2>
-            <p className="text-white/40 max-w-xl mx-auto">Automated career pathing based on real-time market vectors.</p>
-          </div>
-
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-6 max-w-6xl w-full px-6 relative z-10">
-            {[
-              { icon: Scan, title: "1. Audit", desc: "Upload resume for instant gap analysis." },
-              { icon: Network, title: "2. Vectorize", desc: "Compare against 100k+ live job nodes." },
-              { icon: Cpu, title: "3. Upgrade", desc: "Get specific course injections to fix bugs." }
-            ].map((step, i) => (
-              <motion.div
-                key={i}
-                initial={{ opacity: 0, y: 50 }}
-                whileInView={{ opacity: 1, y: 0 }}
-                transition={{ delay: i * 0.2 }}
-                whileHover={{ y: -10 }}
-                className="p-8 rounded-3xl bg-white/5 border border-white/10 hover:bg-white/10 hover:border-lando/50 transition-all group cursor-default"
-              >
-                <div className="w-12 h-12 bg-black rounded-xl border border-white/20 flex items-center justify-center mb-6 group-hover:border-lando transition-colors">
-                  <step.icon className="text-white group-hover:text-lando" />
-                </div>
-                <h3 className="text-xl font-bold text-white mb-2">{step.title}</h3>
-                <p className="text-white/40 text-sm">{step.desc}</p>
-              </motion.div>
-            ))}
-          </div>
-        </section>
-
-        {/* STAGE 4: DEPLOYMENT (CTA) */}
-        <section className="min-h-[90vh] flex flex-col items-center justify-center relative bg-black border-t border-white/10">
-          <div className="absolute inset-0 bg-[url('https://grainy-gradients.vercel.app/noise.svg')] opacity-20" />
-
-          <div className="relative z-10 flex flex-col items-center gap-12 text-center px-6">
-            <motion.div
-              initial={{ opacity: 0, scale: 0.9 }}
-              whileInView={{ opacity: 1, scale: 1 }}
-              transition={{ duration: 0.8 }}
-            >
-              <h2 className="text-7xl md:text-9xl font-black text-white tracking-tighter mb-4 leading-none">
-                READY TO <br />
-                <span className="text-transparent bg-clip-text bg-gradient-to-b from-lando to-transparent">DEPLOY?</span>
-              </h2>
-            </motion.div>
-
-            <Magnetic>
-              <Link
-                href="/analyze"
-                className="group relative inline-flex h-32 w-32 items-center justify-center rounded-full bg-lando text-black transition-all hover:scale-110 hover:shadow-[0_0_50px_rgba(210,255,0,0.5)]"
-              >
-                <ArrowRight size={40} className="group-hover:-rotate-45 transition-transform duration-300" />
-                <span className="absolute -bottom-12 font-mono text-xs text-white/50 tracking-widest whitespace-nowrap opacity-0 group-hover:opacity-100 transition-opacity">
-                  INITIALIZE
-                </span>
-              </Link>
-            </Magnetic>
-          </div>
-        </section>
-
-        <footer className="py-8 bg-black border-t border-white/10 text-center">
-          <p className="text-[10px] text-white/20 font-mono uppercase tracking-widest">
-            Skill Engine © 2026 // End of Line
-          </p>
-        </footer>
-
       </div>
 
+      <section id="why-skill-engine" className="se-capabilities">
+        <div className="se-section-intro se-reveal"><p className="se-section-label">A BETTER WAY TO SEE THE FIT <span>— 01 / 03</span></p><h2>More than a list<br />of <em>keywords.</em></h2><p className="se-intro-copy">Work is more than the words on a resume. Skill Engine helps bring the full picture into focus.</p></div>
+        <div className="se-capability-list">
+          {capabilities.map(({ icon: Icon, code, title, text }) => <article className="se-capability" key={code}><div className="se-capability-icon"><Icon size={19} strokeWidth={1.6} /></div><div className="se-capability-copy"><span>{code} / A CLEARER VIEW</span><h3>{title}</h3><p>{text}</p></div><ArrowUpRight size={18} className="se-capability-arrow" /></article>)}
+        </div>
+      </section>
+
+      <section className="se-insight">
+        <div className="se-insight-grid" aria-hidden="true" />
+        <div className="se-insight-map se-reveal"><SkillMap /></div>
+        <div className="se-insight-copy se-reveal"><p className="se-section-label">THE DETAIL THAT CHANGES EVERYTHING <span>— 02 / 03</span></p><h2>Context is<br />your <em>superpower.</em></h2><p>A job title rarely tells your whole story. Skill Engine connects what you’ve done to the strengths underneath, then helps you spot where those strengths can take you.</p><Link href="/market" className="se-inline-link">Explore the skill landscape <ArrowRight size={16} /></Link><div className="se-insight-foot"><span>SKILL RELATIONSHIPS, NOT JUST LABELS</span><span>MODEL / 01.04</span></div></div>
+      </section>
+
+      <section id="how-it-works" className="se-workflow">
+        <div className="se-workflow-heading se-reveal"><p className="se-section-label">FROM EXPERIENCE TO POSSIBILITY <span>— 03 / 03</span></p><h2>Start where<br />you <em>are.</em></h2><p>No perfect profile required. Just a useful first step.</p></div>
+        <div className="se-workflow-steps">
+          {[{ icon: Upload, title: 'Bring your experience', body: 'Upload a resume or start with a few skills. Your story can begin anywhere.' }, { icon: Network, title: 'See the connections', body: 'Explore strengths, related skills, and roles that value the experience you have.' }, { icon: Sparkles, title: 'Choose what’s next', body: 'Use clearer context to decide what to learn, where to look, or how to grow.' }].map(({ icon: Icon, title, body }, index) => <article className="se-workflow-step" key={title}><span className="se-step-number">0{index + 1}</span><div className="se-step-icon"><Icon size={20} /></div><h3>{title}</h3><p>{body}</p><span className="se-step-rule" /></article>)}
+        </div>
+      </section>
+
+      <section className="se-final-cta"><div className="se-final-noise" aria-hidden="true" /><div className="se-final-copy se-reveal"><p className="se-section-label">YOUR NEXT MOVE STARTS HERE</p><h2>Make room<br />for <em>what’s next.</em></h2><p>A clearer picture of your skills is a good place to begin.</p><Link href="/analyze" className="se-primary-cta">Start your skill map <ArrowUpRight size={17} /></Link></div><div className="se-final-graphic" aria-hidden="true"><div /><div /><div /></div></section>
+
+      <footer className="se-footer"><Wordmark /><span>CAREER CLARITY, IN CONTEXT.</span><span>© {new Date().getFullYear()} SKILL ENGINE</span><Link href="/login">Your account <ChevronRight size={13} /></Link></footer>
     </main>
   );
 }

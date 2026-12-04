@@ -1,7 +1,7 @@
 'use server';
 
 import mammoth from 'mammoth';
-import { getDocument } from 'pdfjs-dist/legacy/build/pdf.mjs';
+import { PDFParse } from 'pdf-parse';
 
 // Groq Config
 const GROQ_URL = 'https://api.groq.com/openai/v1/chat/completions';
@@ -9,33 +9,13 @@ const MODEL = 'llama-3.1-8b-instant';
 
 // --- PDF EXTRACTION LOGIC (Turbopack Compatible) ---
 async function extractPdfText(buffer: Buffer): Promise<string> {
-    // Convert Buffer to Uint8Array for pdfjs
-    const data = new Uint8Array(buffer);
-
-    // Load document using the legacy build (no worker required in Node context usually, 
-    // or it handles it internally better than the standard build for Vercel)
-    const loadingTask = getDocument({
-        data,
-        useSystemFonts: true, // Helps with font rendering in Node
-        disableFontFace: true // Disables font face loading to avoid DOM errors
-    });
-
-    const pdf = await loadingTask.promise;
-    let fullText = "";
-
-    // Iterate through pages
-    for (let i = 1; i <= pdf.numPages; i++) {
-        const page = await pdf.getPage(i);
-        const textContent = await page.getTextContent();
-        // Extract string items and join them
-        const pageText = textContent.items
-            .filter((item: any) => item.str)
-            .map((item: any) => item.str)
-            .join(" ");
-        fullText += pageText + "\n";
+    const parser = new PDFParse({ data: new Uint8Array(buffer) });
+    try {
+        const result = await parser.getText();
+        return result.text;
+    } finally {
+        await parser.destroy();
     }
-
-    return fullText;
 }
 
 // --- HELPER: JSON PARSING ---

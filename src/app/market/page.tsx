@@ -4,7 +4,8 @@ import { useEffect, useState } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { getTrendingJobs, getMarketTrends } from '@/actions/market';
 import { BentoGrid, BentoGridItem } from '@/components/ui/BentoGrid';
-import { TrendingUp, Globe, DollarSign, Zap, Activity, MapPin, Tag } from 'lucide-react';
+import Link from 'next/link';
+import { TrendingUp, Globe, DollarSign, Zap, Activity, MapPin, Tag, Search, ArrowUpRight } from 'lucide-react';
 import {
     BarChart, Bar, XAxis, YAxis, Tooltip, ResponsiveContainer, Cell,
     AreaChart, Area, CartesianGrid
@@ -68,6 +69,8 @@ export default function MarketPage() {
     const [jobs, setJobs] = useState<any[]>([]);
     const [trends, setTrends] = useState<any[]>([]);
     const [loading, setLoading] = useState(true);
+    const [searchTerm, setSearchTerm] = useState('');
+    const [location, setLocation] = useState('all');
 
     useEffect(() => {
         const fetchData = async () => {
@@ -81,6 +84,13 @@ export default function MarketPage() {
         };
         fetchData();
     }, []);
+
+    const locations = Array.from(new Set(jobs.map((job) => job.location).filter(Boolean)));
+    const filteredJobs = jobs.filter((job) => {
+        const searchable = [job.title, job.company, job.location, ...(job.tags || [])].join(' ').toLowerCase();
+        return searchable.includes(searchTerm.trim().toLowerCase()) && (location === 'all' || job.location === location);
+    });
+    const leadTrend = [...trends].sort((a, b) => b.value - a.value)[0];
 
     return (
         <main className="min-h-screen bg-[#050505] p-6 md:p-12 pt-32 pb-40 font-sans selection:bg-lando selection:text-black">
@@ -98,7 +108,7 @@ export default function MarketPage() {
                                 <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-lando opacity-75"></span>
                                 <span className="relative inline-flex rounded-full h-3 w-3 bg-lando"></span>
                             </span>
-                            <p className="font-mono text-xs uppercase tracking-[0.2em]">Live Market Pulse</p>
+                            <p className="font-mono text-xs uppercase tracking-[0.2em]">Model-assisted outlook</p>
                         </div>
                         <h1 className="text-5xl md:text-7xl font-black italic tracking-tighter text-white uppercase leading-none">
                             Global <span className="text-transparent bg-clip-text bg-gradient-to-r from-lando to-white/50">Vectors</span>
@@ -106,12 +116,12 @@ export default function MarketPage() {
                     </div>
                     <div className="flex gap-4">
                         <div className="bg-white/5 border border-white/10 p-4 rounded-2xl backdrop-blur-md">
-                            <p className="text-white/40 text-[10px] font-mono uppercase">Avg Salary</p>
-                            <p className="text-2xl font-bold text-white">$185k</p>
+                            <p className="text-white/40 text-[10px] font-mono uppercase">Signals modeled</p>
+                            <p className="text-2xl font-bold text-white">{loading ? '—' : trends.length}</p>
                         </div>
                         <div className="bg-white/5 border border-white/10 p-4 rounded-2xl backdrop-blur-md">
-                            <p className="text-white/40 text-[10px] font-mono uppercase">Open Roles</p>
-                            <p className="text-2xl font-bold text-emerald-400">12.4k</p>
+                            <p className="text-white/40 text-[10px] font-mono uppercase">Sample role profiles</p>
+                            <p className="text-2xl font-bold text-emerald-400">{loading ? '—' : jobs.length}</p>
                         </div>
                     </div>
                 </motion.div>
@@ -135,7 +145,7 @@ export default function MarketPage() {
                                 <Activity size={18} className="text-lando" />
                                 Demand Velocity
                             </h3>
-                            <p className="text-white/40 text-xs font-mono mt-1">Real-time skill demand indexing</p>
+                            <p className="text-white/40 text-xs font-mono mt-1">AI-generated directional signals · not a live feed</p>
                         </div>
                         {loading ? (
                             <div className="h-full w-full flex items-center justify-center">
@@ -155,12 +165,10 @@ export default function MarketPage() {
                         <div className="absolute -right-10 -top-10 w-40 h-40 bg-lando/20 rounded-full blur-3xl" />
                         <div>
                             <Zap className="text-lando mb-4" size={40} />
-                            <h3 className="text-4xl font-black text-white leading-tight mb-2">HYPER GROWTH DETECTED</h3>
-                            <p className="text-white/60 text-sm">AI Agents & Rust Infrastructure roles are outperforming market average by 450%.</p>
+                            <h3 className="text-4xl font-black text-white leading-tight mb-2">A SIGNAL TO FOLLOW</h3>
+                            <p className="text-white/60 text-sm">{leadTrend ? `${leadTrend.label} ranks highest in this generated snapshot (${leadTrend.value}/100).` : 'Market signals are being prepared.'} Treat the result as a prompt for research, not verified market data.</p>
                         </div>
-                        <button className="w-full py-4 bg-lando text-black font-bold rounded-xl hover:scale-[1.02] transition-transform">
-                            VIEW REPORT
-                        </button>
+                        <Link href="/analyze" className="w-full py-4 bg-lando text-black font-bold rounded-xl hover:scale-[1.02] transition-transform flex items-center justify-center gap-2">Compare with my skills <ArrowUpRight size={16} /></Link>
                     </motion.div>
                 </div>
 
@@ -171,10 +179,13 @@ export default function MarketPage() {
                     transition={{ delay: 0.3 }}
                     className="pt-12"
                 >
-                    <h2 className="text-2xl font-bold text-white mb-8 flex items-center gap-3">
-                        <Globe className="text-lando" />
-                        High Velocity Opportunities
-                    </h2>
+                    <div className="mb-6 flex flex-col gap-4 md:flex-row md:items-end md:justify-between">
+                        <div><h2 className="text-2xl font-bold text-white flex items-center gap-3"><Globe className="text-lando" />Role profiles to explore</h2><p className="mt-2 text-xs text-white/40">Generated examples for research; these are not verified job postings.</p></div>
+                        <div className="flex flex-col gap-2 sm:flex-row">
+                            <label className="flex items-center gap-2 rounded-xl border border-white/10 bg-white/5 px-3 text-white/50"><Search size={15} /><input value={searchTerm} onChange={(event) => setSearchTerm(event.target.value)} placeholder="Search titles, skills…" aria-label="Search role profiles" className="h-11 min-w-0 bg-transparent text-sm text-white placeholder:text-white/30 outline-none sm:w-48" /></label>
+                            <select aria-label="Filter role profiles by location" value={location} onChange={(event) => setLocation(event.target.value)} className="h-11 rounded-xl border border-white/10 bg-[#11130f] px-3 text-sm text-white/75 outline-none focus:border-lando/50"><option value="all">All locations</option>{locations.map((item) => <option key={item} value={item}>{item}</option>)}</select>
+                        </div>
+                    </div>
 
                     <BentoGrid className="max-w-7xl mx-auto">
                         {loading ? (
@@ -182,7 +193,7 @@ export default function MarketPage() {
                                 <div key={i} className="h-64 rounded-3xl bg-white/5 border border-white/10 animate-pulse" />
                             ))
                         ) : (
-                            jobs.map((job, i) => (
+                            filteredJobs.length ? filteredJobs.map((job, i) => (
                                 <BentoGridItem
                                     key={job.id || i}
                                     className={i === 0 || i === 3 ? "md:col-span-2" : "md:col-span-1"}
@@ -215,7 +226,7 @@ export default function MarketPage() {
                                         </div>
                                     }
                                 />
-                            ))
+                            )) : <div className="col-span-full rounded-3xl border border-white/10 bg-white/[.03] p-10 text-center text-sm text-white/45">No role profiles match this search. Try a different skill or location.</div>
                         )}
                     </BentoGrid>
                 </motion.div>
